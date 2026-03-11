@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ExpenseTrack Pro — Smart Expense Manager</title>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <!-- jsPDF CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  <!-- canvas-confetti CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
+
+  <!-- Our Stylesheet -->
+  <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════
+     HEADER
+════════════════════════════════════════════════════════════ -->
+<header>
+  <div class="hdr">
+    <div class="logo">
+      <div class="logo-icon">💰</div>
+      <div class="logo-text">
+        <h1>ExpenseTrack Pro</h1>
+        <p>Smart Expense Manager</p>
+      </div>
+    </div>
+    <div class="hdr-right">
+      <!-- User chip (shown after login) -->
+      <div class="user-chip dn" id="userChip">
+        <div class="user-avatar" id="userAvatar"></div>
+        <span class="user-email" id="userEmail"></span>
+        <button class="btn btn-sm btn-ghost" onclick="logout()">Logout</button>
+      </div>
+      <button class="icon-btn" id="themeBtn" onclick="toggleTheme()" title="Toggle light/dark mode">🌙</button>
+    </div>
+  </div>
+</header>
+
+<!-- ═══════════════════════════════════════════════════════════
+     MAIN CONTENT
+════════════════════════════════════════════════════════════ -->
+<!-- ═══════════════════════════════════════════════════════════
+     LOGIN SCREEN
+════════════════════════════════════════════════════════════ -->
+<div id="loginScreen" class="login-screen">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <div class="logo-icon" style="width:52px;height:52px;font-size:26px">💰</div>
+      <div>
+        <h2 style="font-size:22px;font-weight:800">ExpenseTrack Pro</h2>
+        <p style="font-size:12px;color:var(--text-sec)">Smart Expense Manager</p>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="auth-tabs">
+      <button class="auth-tab active" id="tabLogin"    onclick="switchTab('login')">Login</button>
+      <button class="auth-tab"        id="tabRegister" onclick="switchTab('register')">Register</button>
+    </div>
+
+    <!-- Error message -->
+    <div class="auth-err dn" id="authErr"></div>
+
+    <form id="authForm" onsubmit="handleAuth(event)">
+      <div class="fg">
+        <label for="authEmail">Email Address</label>
+        <input type="email" id="authEmail" placeholder="you@example.com" required autocomplete="email" />
+      </div>
+      <div class="fg">
+        <label for="authPwd">Password</label>
+        <div class="pwd-wrap">
+          <input type="password" id="authPwd" placeholder="••••••••" required minlength="6" autocomplete="current-password" />
+          <button type="button" class="pwd-eye" onclick="togglePwd()" id="eyeBtn" title="Show/hide password">👁️</button>
+        </div>
+        <small class="auth-hint dn" id="pwdHint">Min. 6 characters</small>
+      </div>
+      <button type="submit" class="btn btn-primary auth-submit" id="authSubmitBtn">Login</button>
+    </form>
+
+    <p class="auth-switch">
+      <span id="authSwitchText">Don't have an account?</span>
+      <button class="auth-link" onclick="switchTab('register')" id="authSwitchBtn">Register here</button>
+    </p>
+  </div>
+</div>
+
+<div class="wrap dn" id="mainApp">
+
+  <!-- STATS CARDS -->
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="s-icon v">💸</div>
+      <div class="s-info">
+        <p>Total Spent</p>
+        <h2 id="statTotal">₹0</h2>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="s-icon b">📅</div>
+      <div class="s-info">
+        <p>This Month</p>
+        <h2 id="statMonth">₹0</h2>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="s-icon g">📋</div>
+      <div class="s-info">
+        <p>Total Entries</p>
+        <h2 id="statCount">0</h2>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="s-icon o">📊</div>
+      <div class="s-info">
+        <p>Daily Avg</p>
+        <h2 id="statAvg">₹0</h2>
+      </div>
+    </div>
+
+    <!-- SAVINGS ACCOUNT -->
+    <div class="stat-card">
+      <div class="s-icon t">💰</div>
+      <div class="s-info">
+        <p>Savings Account</p>
+        <div class="salary-display" id="salaryDisplay">
+          <h2 id="statSalary">₹0</h2>
+          <button class="salary-edit-btn" onclick="toggleSalaryEdit()" title="Edit salary">✏️</button>
+        </div>
+        <div class="salary-input-wrap dn" id="salaryInputWrap">
+          <input type="number" id="salaryInput" placeholder="Enter amount" min="0" step="0.01"
+                 onkeydown="if(event.key==='Enter') saveSalary()" />
+          <div style="display:flex;gap:4px;margin-top:5px">
+            <button class="btn btn-sm btn-primary" onclick="saveSalary()">Save</button>
+            <button class="btn btn-sm btn-ghost" onclick="toggleSalaryEdit()">✕</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- BALANCE -->
+    <div class="stat-card">
+      <div class="s-icon p">💳</div>
+      <div class="s-info">
+        <p>Balance</p>
+        <h2 id="statBalance">₹0</h2>
+        <small id="balanceNote" class="balance-note"></small>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- MAIN 2-COL GRID -->
+  <div class="main-grid">
+
+    <!-- LEFT: ADD / EDIT FORM -->
+    <div class="left-col">
+      <div class="card">
+        <div class="card-hdr">
+          <h2 class="card-title" id="formTitle">➕ Add Expense</h2>
+        </div>
+
+        <div id="editBadge" class="edit-badge dn">
+          ✏️ Editing mode — modify the fields and save
+        </div>
+
+        <form id="expForm">
+          <div class="fg">
+            <label for="eName">Expense Name *</label>
+            <input type="text" id="eName" placeholder="e.g., Grocery shopping" maxlength="100" required />
+          </div>
+
+          <div class="form-row">
+            <div class="fg">
+              <label for="eAmt">Amount (₹) *</label>
+              <input type="number" id="eAmt" placeholder="0.00" min="0.01" step="0.01" required />
+            </div>
+            <div class="fg">
+              <label for="eDate">Date *</label>
+              <input type="date" id="eDate" required />
+            </div>
+          </div>
+
+          <div class="fg">
+            <label for="eCat">Category</label>
+            <select id="eCat">
+              <option value="Food &amp; Dining">🍔 Food &amp; Dining</option>
+              <option value="Transport">🚗 Transport</option>
+              <option value="Shopping">🛍️ Shopping</option>
+              <option value="Entertainment">🎬 Entertainment</option>
+              <option value="Health">💊 Health</option>
+              <option value="Education">📚 Education</option>
+              <option value="Utilities">💡 Utilities</option>
+              <option value="Other">📌 Other</option>
+            </select>
+          </div>
+
+          <div class="fg">
+            <label for="eNotes">Notes (optional)</label>
+            <textarea id="eNotes" placeholder="Any additional details..."></textarea>
+          </div>
+
+          <div class="form-acts">
+            <button type="submit" class="btn btn-primary" id="submitBtn">➕ Add Expense</button>
+            <button type="button" class="btn btn-ghost dn" id="cancelBtn" onclick="cancelEdit()">✕ Cancel</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- RIGHT: EXPENSE LIST -->
+    <div class="right-col">
+      <div class="card">
+        <div class="card-hdr">
+          <h2 class="card-title">📋 Expense List</h2>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn btn-sm btn-success" onclick="exportCSV()">📤 CSV</button>
+            <button class="btn btn-sm btn-success" onclick="exportPDF()">📄 PDF</button>
+            <button class="btn btn-sm btn-ghost" onclick="showBudgetModal()" title="Set monthly budgets per category">🎯 Budgets</button>
+            <button class="btn btn-sm btn-danger dn" id="clearAllBtn" onclick="showClearModal()">🗑️ Clear All</button>
+          </div>
+        </div>
+
+        <!-- Search & Filters -->
+        <div style="margin-bottom:1rem">
+          <div class="search-wrap">
+            <span class="si">🔍</span>
+            <input type="text" id="srch" placeholder="Search expenses by name or notes…" oninput="applyFilters()" />
+          </div>
+          <div class="filter-row">
+            <select id="fCat" onchange="applyFilters()">
+              <option value="all">📂 All Categories</option>
+              <option value="Food &amp; Dining">🍔 Food &amp; Dining</option>
+              <option value="Transport">🚗 Transport</option>
+              <option value="Shopping">🛍️ Shopping</option>
+              <option value="Entertainment">🎬 Entertainment</option>
+              <option value="Health">💊 Health</option>
+              <option value="Education">📚 Education</option>
+              <option value="Utilities">💡 Utilities</option>
+              <option value="Other">📌 Other</option>
+            </select>
+            <input type="date" id="fFrom" onchange="applyFilters()" title="From date" />
+            <input type="date" id="fTo"   onchange="applyFilters()" title="To date" />
+            <select id="fSort" onchange="applyFilters()">
+              <option value="date-desc">Latest First</option>
+              <option value="date-asc">Oldest First</option>
+              <option value="amt-desc">Highest Amount</option>
+              <option value="amt-asc">Lowest Amount</option>
+              <option value="name-asc">Name A → Z</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Table -->
+        <div class="tbl-wrap">
+          <table id="expTbl">
+            <thead>
+              <tr>
+                <th>Expense</th>
+                <th>Category</th>
+                <th>Date</th>
+                <th>Amount</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="expBody"></tbody>
+          </table>
+
+          <div id="emptyState" class="empty-state">
+            <div class="ei">📭</div>
+            <p>No expenses found</p>
+            <small>Add your first expense using the form on the left!</small>
+          </div>
+        </div>
+
+        <!-- Footer totals -->
+        <div class="tbl-foot">
+          <span id="fCount">0 expenses</span>
+          <div>Filtered Total: <strong id="fTotal">₹0.00</strong></div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /.main-grid -->
+
+  <!-- ANALYTICS SECTION -->
+  <div class="sec-title">📊 Analytics &amp; Insights</div>
+
+  <div class="charts-grid">
+
+    <!-- Doughnut: Category breakdown -->
+    <div class="card">
+      <div class="card-hdr">
+        <h2 class="card-title">Spending by Category</h2>
+      </div>
+      <div class="chart-box">
+        <canvas id="catChart"></canvas>
+        <div id="noCatData" class="no-chart">
+          <div class="nci">🍩</div>
+          <span>No data to display yet</span>
+        </div>
+      </div>
+      <div id="catLegend" class="chart-legend"></div>
+    </div>
+
+    <!-- Bar: Monthly trend -->
+    <div class="card">
+      <div class="card-hdr">
+        <h2 class="card-title">Monthly Spending (Last 6 Months)</h2>
+      </div>
+      <div class="chart-box">
+        <canvas id="monthChart"></canvas>
+        <div id="noMonthData" class="no-chart">
+          <div class="nci">📊</div>
+          <span>No data to display yet</span>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /.charts-grid -->
+
+  <!-- CATEGORY BREAKDOWN CARDS -->
+  <div class="sec-title" style="display:flex;align-items:center;justify-content:space-between">
+    <span>🏷️ Category Breakdown</span>
+  </div>
+  <div id="catGrid" class="cat-grid"></div>
+
+  <!-- SMART INSIGHTS -->
+  <div class="sec-title">💡 Smart Insights</div>
+  <div id="insightsGrid" class="insights-grid"></div>
+
+</div><!-- /.wrap / #mainApp -->
+
+
+<!-- ═══════════════════════════════════════════════════════════
+     MODALS
+════════════════════════════════════════════════════════════ -->
+
+<!-- Delete confirmation -->
+<div class="modal-ov" id="delModal" onclick="closeDelModal()">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="m-icon">🗑️</div>
+    <h3>Delete Expense?</h3>
+    <p>You are about to delete "<span id="delName">this expense</span>".<br />This action cannot be undone.</p>
+    <div class="m-acts">
+      <button class="btn btn-ghost" onclick="closeDelModal()">Cancel</button>
+      <button class="btn btn-danger" onclick="confirmDel()">Delete</button>
+    </div>
+  </div>
+</div>
+
+<!-- Clear all confirmation -->
+<div class="modal-ov" id="clearModal" onclick="closeClearModal()">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="m-icon">⚠️</div>
+    <h3>Clear All Expenses?</h3>
+    <p>This will permanently delete <strong>all</strong> your expenses. This action cannot be undone!</p>
+    <div class="m-acts">
+      <button class="btn btn-ghost" onclick="closeClearModal()">Cancel</button>
+      <button class="btn btn-danger" onclick="confirmClear()">Clear All</button>
+    </div>
+  </div>
+</div>
+
+<!-- Budget Goals modal -->
+<div class="modal-ov" id="budgetModal" onclick="closeBudgetModal()">
+  <div class="modal budget-modal" onclick="event.stopPropagation()">
+    <div class="m-icon">🎯</div>
+    <h3>Set Monthly Budgets</h3>
+    <p>Set a spending limit per category. Leave blank for no limit.</p>
+    <div class="budget-inputs" id="budgetInputs"></div>
+    <div class="m-acts" style="margin-top:1.25rem">
+      <button class="btn btn-ghost" onclick="closeBudgetModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveBudgets()">💾 Save Budgets</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast notification -->
+<div class="toast" id="toast"></div>
+
+
+<!-- ═══════════════════════════════════════════════════════════
+     Our Script (loaded last so DOM is ready)
+════════════════════════════════════════════════════════════ -->
+<script src="script.js"></script>
+
+</body>
+</html>
